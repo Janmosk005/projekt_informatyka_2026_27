@@ -1,41 +1,27 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include <vector>
-#include <string>
 #include "paletka.h"
 #include "pilka.h"
 #include "stone.h"
 #include "GameState.h"
 
 class Game {
-private:
-    enum class AppState { Menu, Playing, Scores, Exiting };
-
+public:
     static constexpr float WIDTH = 640.f;
     static constexpr float HEIGHT = 480.f;
-    static constexpr int MAX_LICZBA_POZIOMOW = 3;
 
-    sf::RenderWindow m_window;
-    sf::Clock m_deltaClock;
-    sf::Font m_font;
-    Paletka m_paletka;
-    Pilka m_pilka;
-    std::vector<Stone> m_bloki;
-    AppState m_state = AppState::Menu;
-    int m_menuIndex = 0;
-    int m_krok = 0;
-
-    void processEvents();
-    void handleMenuKey(sf::Keyboard::Key key);
-    void handleGameKey(sf::Keyboard::Key key);
+    Game();
     void update(sf::Time dt);
-    void render();
-    void renderMenu();
+    void render(sf::RenderTarget& target);
     void resetLevel();
     void saveGame();
     bool loadGame();
+    bool isGameOver() const { return m_gameOver; }
 
-public:
-    Game();
-    void run();
+private:
+    Paletka m_paletka;
+    Pilka m_pilka;
+    std::vector<Stone> m_bloki;
+    bool m_gameOver = false;
 };

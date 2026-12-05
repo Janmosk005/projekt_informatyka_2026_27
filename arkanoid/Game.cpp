@@ -4,26 +4,17 @@
 #include <cmath>
 
 Game::Game()
-    : m_window(sf::VideoMode({static_cast<unsigned>(WIDTH), static_cast<unsigned>(HEIGHT)}), "Arkanoid"),
-      m_paletka(320.f, 440.f, 100.f, 20.f, 8.f),
+    : m_paletka(320.f, 440.f, 100.f, 20.f, 8.f),
       m_pilka(320.f, 300.f, 4.f, 3.f, 8.f)
 {
-    m_window.setFramerateLimit(60);
-
-    if (!m_font.openFromFile("arial.ttf"))
-        std::cout << "Nie znaleziono czcionki arial.ttf!" << std::endl;
-
     resetLevel();
 }
 
 void Game::resetLevel() {
-    std::cout << "R1: start resetLevel" << std::endl;
     m_paletka = Paletka(320.f, 440.f, 100.f, 20.f, 8.f);
-    std::cout << "R2: paletka" << std::endl;
     m_pilka = Pilka(320.f, 300.f, 4.f, 3.f, 8.f);
-    std::cout << "R3: pilka" << std::endl;
     m_bloki.clear();
-    std::cout << "R4: bloki wyczyszczone" << std::endl;
+    m_gameOver = false;
 
     const int ILOSC_KOLUMN = 6;
     const int ILOSC_WIERSZY = 7;
@@ -31,7 +22,6 @@ void Game::resetLevel() {
     const float ROZMIAR_BLOKU_X = (WIDTH - (ILOSC_KOLUMN - 1) * 2.f) / ILOSC_KOLUMN;
 
     m_bloki.reserve(ILOSC_KOLUMN * ILOSC_WIERSZY);
-    std::cout << "R5: reserve" << std::endl;
 
     for (int y = 0; y < ILOSC_WIERSZY; y++) {
         for (int x = 0; x < ILOSC_KOLUMN; x++) {
@@ -44,74 +34,9 @@ void Game::resetLevel() {
                                  L);
         }
     }
-    m_krok = 0;
-    std::cout << "Blokow: " << m_bloki.size() << std::endl;
-}
-
-void Game::run() {
-    while (m_window.isOpen()) {
-        sf::Time dt = m_deltaClock.restart();
-        processEvents();
-
-        if (m_state == AppState::Exiting) {
-            m_window.close();
-            break;
-        }
-
-        update(dt);
-        render();
-    }
-}
-
-void Game::processEvents() {
-    while (const std::optional event = m_window.pollEvent()) {
-        if (event->is<sf::Event::Closed>()) {
-            m_window.close();
-        }
-        if (const auto* key = event->getIf<sf::Event::KeyPressed>()) {
-            if (m_state == AppState::Menu)
-                handleMenuKey(key->code);
-            else if (m_state == AppState::Playing)
-                handleGameKey(key->code);
-        }
-    }
-}
-
-void Game::handleMenuKey(sf::Keyboard::Key key) {
-    if (key == sf::Keyboard::Key::Up) {
-        m_menuIndex = (m_menuIndex + MAX_LICZBA_POZIOMOW - 1) % MAX_LICZBA_POZIOMOW;
-    }
-    else if (key == sf::Keyboard::Key::Down) {
-        m_menuIndex = (m_menuIndex + 1) % MAX_LICZBA_POZIOMOW;
-    }
-    else if (key == sf::Keyboard::Key::Enter) {
-        switch (m_menuIndex) {
-        case 0:                                   // Nowa gra
-            resetLevel();
-            m_state = AppState::Playing;
-            break;
-        case 1:                                   // Wczytaj gre
-            if (loadGame())
-                m_state = AppState::Playing;
-            break;
-        case 2:                                   // Wyjscie
-            m_state = AppState::Exiting;
-            break;
-        }
-    }
-}
-
-void Game::handleGameKey(sf::Keyboard::Key key) {
-    if (key == sf::Keyboard::Key::Escape)
-        m_state = AppState::Menu;
-    else if (key == sf::Keyboard::Key::F5)
-        saveGame();
 }
 
 void Game::update(sf::Time dt) {
-    if (m_state != AppState::Playing)
-        return;
-
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A) ||
         sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left)) {
         m_paletka.przesunLewo();
@@ -122,20 +47,9 @@ void Game::update(sf::Time dt) {
     }
     m_paletka.ograniczRuch(WIDTH);
 
-    float staryVx = m_pilka.getVx();
-    float staryVy = m_pilka.getVy();
-
     m_pilka.przesun();
-    bool k = m_pilka.kolizjaSciana(WIDTH, HEIGHT);
-
-    if (k) {
-        if (m_pilka.getVx() != staryVx) std::cout << "HIT X-WALL\n";
-        if (m_pilka.getVy() != staryVy) std::cout << "HIT Y-WALL\n";
-    }
-
-    if (m_pilka.kolizjaPaletka(m_paletka)) {
-        std::cout << "HIT PADDLE\n";
-    }
+    m_pilka.kolizjaSciana(WIDTH, HEIGHT);
+    m_pilka.kolizjaPaletka(m_paletka);
 
     for (auto& blok : m_bloki) {
         if (blok.isDestroyed())
@@ -157,7 +71,6 @@ void Game::update(sf::Time dt) {
             else
                 m_pilka.odbijX();
 
-            std::cout << "HIT BLOCK\n";
             break;
         }
     }
@@ -168,45 +81,16 @@ void Game::update(sf::Time dt) {
         m_bloki.end());
 
     if (m_pilka.getY() - m_pilka.getR() > HEIGHT) {
-        std::cout << "MISS! KONIEC GRY\n";
-        m_state = AppState::Menu;     // po przegranej wracamy do menu
-    }
-
-    m_krok++;
-    if (m_krok % 30 == 0) {
-        std::cout << "x=" << m_pilka.getX() << " y=" << m_pilka.getY()
-                  << " vx=" << m_pilka.getVx() << " vy=" << m_pilka.getVy()
-                  << " bloki=" << m_bloki.size() << std::endl;
+        std::cout << "MISS! KONIEC GRY" << std::endl;
+        m_gameOver = true;
     }
 }
 
-void Game::render() {
-    m_window.clear(sf::Color(20, 20, 30));
-
-    if (m_state == AppState::Menu) {
-        renderMenu();
-    }
-    else if (m_state == AppState::Playing) {
-        m_paletka.draw(m_window);
-        m_pilka.draw(m_window);
-        for (auto& blok : m_bloki) {
-            blok.draw(m_window);
-        }
-    }
-
-    m_window.display();
-}
-
-void Game::renderMenu() {
-    const std::string nazwy[MAX_LICZBA_POZIOMOW] = {
-        "Nowa gra", "Wczytaj gre", "Wyjscie"
-    };
-
-    for (int i = 0; i < MAX_LICZBA_POZIOMOW; i++) {
-        sf::Text tekst(m_font, nazwy[i], 30);
-        tekst.setPosition(sf::Vector2f(WIDTH / 2.f - 80.f, HEIGHT / 3.f + i * 60.f));
-        tekst.setFillColor(i == m_menuIndex ? sf::Color::Yellow : sf::Color::White);
-        m_window.draw(tekst);
+void Game::render(sf::RenderTarget& target) {
+    m_paletka.draw(target);
+    m_pilka.draw(target);
+    for (auto& blok : m_bloki) {
+        blok.draw(target);
     }
 }
 
@@ -226,6 +110,7 @@ bool Game::loadGame() {
         return false;
     }
     state.apply(m_paletka, m_pilka, m_bloki);
+    m_gameOver = false;
     std::cout << "Gra wczytana!" << std::endl;
     return true;
 }
