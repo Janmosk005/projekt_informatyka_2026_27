@@ -96,7 +96,6 @@ inline bool Pilka::kolizjaPaletka(const Paletka& p) {
 inline void Pilka::draw(sf::RenderTarget& target) {
     target.draw(shape);
 }
-
 inline void Pilka::reset(sf::Vector2f pos, sf::Vector2f vel) {
     x = pos.x;
     y = pos.y;

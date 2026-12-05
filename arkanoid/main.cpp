@@ -20,7 +20,6 @@ int main()
     {
         sf::Time dt = clock.restart();
 
-        // obsluga zdarzen
         while (const std::optional event = window.pollEvent())
         {
             if (event->is<sf::Event::Closed>())
@@ -38,18 +37,18 @@ int main()
                     {
                         switch (menu.getSelectedItem())
                         {
-                        case 0:                       // Nowa gra
+                        case 0:                       
                             game.resetLevel();
                             currentState = AppState::Playing;
                             break;
-                        case 1:                       // Wczytaj gre
+                        case 1:                       
                             if (game.loadGame())
                                 currentState = AppState::Playing;
                             break;
-                        case 2:                       // Wyniki
+                        case 2:                       
                             currentState = AppState::Scores;
                             break;
-                        case 3:                       // Wyjscie
+                        case 3:                       
                             currentState = AppState::Exiting;
                             break;
                         }
@@ -76,7 +75,6 @@ int main()
             break;
         }
 
-        // logika
         if (currentState == AppState::Playing)
         {
             game.update(dt);
@@ -84,7 +82,6 @@ int main()
                 currentState = AppState::Menu;
         }
 
-        // rysowanie
         window.clear(sf::Color(20, 20, 30));
         if (currentState == AppState::Menu)
             menu.draw(window);

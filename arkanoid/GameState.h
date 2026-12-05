@@ -80,7 +80,6 @@ public:
         }
         file.close();
 
-        // nadpisujemy stan dopiero, gdy caly plik jest poprawny
         paddlePosition = pPos;
         ballPosition = bPos;
         ballVelocity = bVel;
@@ -93,7 +92,7 @@ public:
         p.setPosition(paddlePosition.x, paddlePosition.y);
         b.reset(ballPosition, ballVelocity);
 
-        // rozmiar bloku: z istniejacego bloku, a gdy brak, wartosc domyslna
+
         sf::Vector2f size(105.f, 25.f);
         if (!stones.empty())
             size = stones[0].getSize();
