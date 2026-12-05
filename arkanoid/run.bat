@@ -1,0 +1,2 @@
+C:\Users\USER\Desktop\Laby_311\mingw64\bin\g++ -c main.cpp Game.cpp -I"C:\Users\USER\Desktop\Laby_311\SFML-3.1.0-windows-gcc-14.2.0-mingw-64-bit\SFML-3.1.0\include"
+C:\Users\USER\Desktop\Laby_311\mingw64\bin\g++ main.o Game.o -o sfml-app -L"C:\Users\USER\Desktop\Laby_311\SFML-3.1.0-windows-gcc-14.2.0-mingw-64-bit\SFML-3.1.0\lib" -lsfml-graphics -lsfml-window -lsfml-system
